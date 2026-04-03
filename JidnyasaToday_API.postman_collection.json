@@ -1,0 +1,495 @@
+{
+	"info": {
+		"name": "JidnyasaToday API",
+		"description": "Complete API collection for JidnyasaToday Backend (Spring Boot + PostgreSQL + JWT Auth)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{jwt_token}}",
+				"type": "string"
+			}
+		]
+	},
+	"item": [
+		{
+			"name": "🏥 Health",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/health",
+							"host": ["{{base_url}}"],
+							"path": ["api", "health"]
+						},
+						"description": "Public endpoint — no auth required. Use this to verify the server is running."
+					},
+					"response": [],
+					"auth": {
+						"type": "noauth"
+					}
+				}
+			]
+		},
+		{
+			"name": "🔐 Auth",
+			"item": [
+				{
+					"name": "Verify Firebase Token (Parent Login)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.data && jsonData.data.jwtToken) {",
+									"    pm.collectionVariables.set('jwt_token', jsonData.data.jwtToken);",
+									"    console.log('JWT token saved to collection variable');",
+									"}",
+									"",
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response contains JWT token', function () {",
+									"    pm.expect(jsonData.data).to.have.property('jwtToken');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"idToken\": \"YOUR_FIREBASE_ID_TOKEN_HERE\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/verify-token",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "verify-token"]
+						},
+						"description": "Public endpoint — no auth required.\n\nSend a Firebase ID token (obtained after OTP verification on Android) to get a JWT token for persistent login.\n\nThe JWT token is automatically saved to the collection variable `jwt_token` via the test script."
+					},
+					"response": [],
+					"auth": {
+						"type": "noauth"
+					}
+				},
+				{
+					"name": "Staff Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"var jsonData = pm.response.json();",
+									"if (jsonData.data && jsonData.data.jwtToken) {",
+									"    pm.collectionVariables.set('jwt_token', jsonData.data.jwtToken);",
+									"    console.log('JWT token saved to collection variable');",
+									"}",
+									"",
+									"pm.test('Status code is 200', function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"pm.test('Response contains JWT token', function () {",
+									"    pm.expect(jsonData.data).to.have.property('jwtToken');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"userId\": \"staff001\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/staff-login",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "staff-login"]
+						},
+						"description": "Public endpoint — no auth required.\n\nValidate staff credentials against PostgreSQL. Returns staff data + JWT token.\n\nThe JWT token is automatically saved to the collection variable `jwt_token` via the test script."
+					},
+					"response": [],
+					"auth": {
+						"type": "noauth"
+					}
+				},
+				{
+					"name": "Get My Profile (/me)",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/auth/me",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "me"]
+						},
+						"description": "🔒 Requires JWT.\n\nGet the authenticated user's parent profile. Uses the UID extracted from the JWT token."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "👪 Parents",
+			"item": [
+				{
+					"name": "Get Parent by UID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/parents/:uid",
+							"host": ["{{base_url}}"],
+							"path": ["api", "parents", ":uid"],
+							"variable": [
+								{
+									"key": "uid",
+									"value": "PARENT_UID_HERE",
+									"description": "Firebase UID of the parent"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nFetch a parent profile by their Firebase UID."
+					},
+					"response": []
+				},
+				{
+					"name": "Complete Parent Profile",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Rajesh Kumar\",\n    \"email\": \"rajesh@example.com\",\n    \"studentName\": \"Arjun Kumar\",\n    \"dob\": \"2015-06-15\",\n    \"studentClass\": \"5th\",\n    \"section\": \"A\",\n    \"schoolName\": \"Jidnyasa Academy\",\n    \"schoolId\": \"school001\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/parents/:uid/complete-profile",
+							"host": ["{{base_url}}"],
+							"path": ["api", "parents", ":uid", "complete-profile"],
+							"variable": [
+								{
+									"key": "uid",
+									"value": "PARENT_UID_HERE",
+									"description": "Firebase UID of the parent"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nComplete or update a parent's profile with child/school information."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "🎓 Students",
+			"item": [
+				{
+					"name": "Get Children by Parent ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/students?parentId=PARENT_UID_HERE",
+							"host": ["{{base_url}}"],
+							"path": ["api", "students"],
+							"query": [
+								{
+									"key": "parentId",
+									"value": "PARENT_UID_HERE",
+									"description": "Firebase UID of the parent"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet all children (students) linked to a parent."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Student by ID",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/students/:studentId",
+							"host": ["{{base_url}}"],
+							"path": ["api", "students", ":studentId"],
+							"variable": [
+								{
+									"key": "studentId",
+									"value": "1",
+									"description": "Numeric student ID"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nFetch a specific student by their database ID."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📋 Attendance",
+			"item": [
+				{
+					"name": "Get Student Attendance",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/attendance/:studentId?startDate=2026-01-01&endDate=2026-04-02",
+							"host": ["{{base_url}}"],
+							"path": ["api", "attendance", ":studentId"],
+							"query": [
+								{
+									"key": "startDate",
+									"value": "2026-01-01",
+									"description": "(Optional) Start date filter (YYYY-MM-DD)"
+								},
+								{
+									"key": "endDate",
+									"value": "2026-04-02",
+									"description": "(Optional) End date filter (YYYY-MM-DD)"
+								}
+							],
+							"variable": [
+								{
+									"key": "studentId",
+									"value": "1",
+									"description": "Numeric student ID"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet attendance records for a student. Optionally filter by date range."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📝 Homework",
+			"item": [
+				{
+					"name": "Get Homework by Class",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/homework?className=5th&section=A",
+							"host": ["{{base_url}}"],
+							"path": ["api", "homework"],
+							"query": [
+								{
+									"key": "className",
+									"value": "5th",
+									"description": "(Required) Class name"
+								},
+								{
+									"key": "section",
+									"value": "A",
+									"description": "(Optional) Section"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet homework assignments for a specific class and optional section."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📢 Announcements",
+			"item": [
+				{
+					"name": "Get Announcements",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/announcements?schoolId=school001&targetClass=5th",
+							"host": ["{{base_url}}"],
+							"path": ["api", "announcements"],
+							"query": [
+								{
+									"key": "schoolId",
+									"value": "school001",
+									"description": "(Required) School ID"
+								},
+								{
+									"key": "targetClass",
+									"value": "5th",
+									"description": "(Optional) Target class filter"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet school announcements. Optionally filter by target class."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "📊 Dashboard",
+			"item": [
+				{
+					"name": "Get Parent Dashboard",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/dashboard/:parentId",
+							"host": ["{{base_url}}"],
+							"path": ["api", "dashboard", ":parentId"],
+							"variable": [
+								{
+									"key": "parentId",
+									"value": "PARENT_UID_HERE",
+									"description": "Firebase UID of the parent"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet aggregated dashboard data (attendance, homework, fees, etc.) for a parent's child."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "💰 Fees",
+			"item": [
+				{
+					"name": "Get Student Fees",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/fees/:studentId",
+							"host": ["{{base_url}}"],
+							"path": ["api", "fees", ":studentId"],
+							"variable": [
+								{
+									"key": "studentId",
+									"value": "1",
+									"description": "Numeric student ID"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet all fee records for a student."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Pending Fees",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/fees/pending/:parentId",
+							"host": ["{{base_url}}"],
+							"path": ["api", "fees", "pending", ":parentId"],
+							"variable": [
+								{
+									"key": "parentId",
+									"value": "PARENT_UID_HERE",
+									"description": "Firebase UID of the parent"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet all unpaid/pending fees for a parent's children."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "💬 Messages",
+			"item": [
+				{
+					"name": "Send Message",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"toUid\": \"RECIPIENT_UID_HERE\",\n    \"message\": \"Hello, I wanted to discuss my child's progress.\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/messages",
+							"host": ["{{base_url}}"],
+							"path": ["api", "messages"]
+						},
+						"description": "🔒 Requires JWT.\n\nSend a message to another user. The sender UID is extracted from the JWT token automatically."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Messages for User",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/messages/:userId",
+							"host": ["{{base_url}}"],
+							"path": ["api", "messages", ":userId"],
+							"variable": [
+								{
+									"key": "userId",
+									"value": "USER_UID_HERE",
+									"description": "User's UID to fetch messages for"
+								}
+							]
+						},
+						"description": "🔒 Requires JWT.\n\nGet all messages for a specific user."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
